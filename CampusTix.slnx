@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CampusTix.Api/CampusTix.Api.csproj" />
+    <Project Path="src/CampusTix.Shared/CampusTix.Shared.csproj" />
+    <Project Path="src/CampusTix.Web/CampusTix.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CampusTix.Tests/CampusTix.Tests.csproj" />
+  </Folder>
+</Solution>
