@@ -1,8 +1,46 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model List<ResourceSummaryDto>
+@{
+    ViewData["Title"] = "Home";
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero mb-4">
+    <h1>Campus events &amp; hall rentals, in one place.</h1>
+    <p>Grab tickets for concerts, games and talks, or book a hall for your club — no double-bookings, ever.</p>
+    @if (signedIn)
+    {
+        <a class="btn btn-warning btn-lg fw-semibold mt-2" asp-controller="Catalog" asp-action="Index">Browse what's on</a>
+        <a class="btn btn-outline-light btn-lg mt-2 ms-2" asp-controller="Bookings" asp-action="Index">My bookings</a>
+    }
+    else
+    {
+        <a class="btn btn-warning btn-lg fw-semibold mt-2" asp-controller="Account" asp-action="Login">Sign in to book</a>
+        <a class="btn btn-outline-light btn-lg mt-2 ms-2" asp-controller="Account" asp-action="Register">Create an account</a>
+    }
+</section>
+
+@if (signedIn && Model.Count > 0)
+{
+    <div class="page-head">
+        <div>
+            <h2 class="h4 fw-bold m-0">Coming up next</h2>
+        </div>
+        <a asp-controller="Catalog" asp-action="Index" asp-route-show="events">See all events →</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var r in Model)
+        {
+            <div class="col-12 col-sm-6 col-lg-4">
+                <partial name="_ResourceCard" model="r" />
+            </div>
+        }
+    </div>
+}
+else if (!signedIn)
+{
+    <div class="row g-3">
+        <div class="col-md-4"><div class="panel h-100"><h3 class="h6 fw-bold">Tickets in seconds</h3><p class="text-muted mb-0">Pick an event, choose how many seats, done. Confirmed instantly while seats last.</p></div></div>
+        <div class="col-md-4"><div class="panel h-100"><h3 class="h6 fw-bold">Rent a hall</h3><p class="text-muted mb-0">See each hall's schedule for the day and request a free slot. An admin approves it.</p></div></div>
+        <div class="col-md-4"><div class="panel h-100"><h3 class="h6 fw-bold">Change of plans?</h3><p class="text-muted mb-0">Cancel any booking up to 48 hours before it starts, right from "My bookings".</p></div></div>
+    </div>
+}

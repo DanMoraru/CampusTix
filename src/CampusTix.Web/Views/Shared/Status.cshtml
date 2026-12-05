@@ -1,0 +1,9 @@
+@{
+    var code = ViewData["Code"] as int? ?? 500;
+    ViewData["Title"] = code == 404 ? "Not found" : "Error";
+}
+<div class="panel text-center py-5">
+    <div class="display-4 fw-bold text-muted">@code</div>
+    <h1 class="h4 mt-2">@(code == 404 ? "We couldn't find that page." : "Something went wrong.")</h1>
+    <a class="btn btn-primary mt-3" asp-area="" asp-controller="Home" asp-action="Index">Back to home</a>
+</div>

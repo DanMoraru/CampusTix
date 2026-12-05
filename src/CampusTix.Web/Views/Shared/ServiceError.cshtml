@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Service problem";
+}
+<div class="panel text-center py-5">
+    <h1 class="h4">We hit a problem talking to the booking service.</h1>
+    <p class="text-muted">@ViewData["Message"]</p>
+    <a class="btn btn-primary mt-2" href="javascript:location.reload()">Try again</a>
+    <a class="btn btn-outline-primary mt-2 ms-2" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+</div>
