@@ -1,0 +1,95 @@
+@model HallPageViewModel
+@inject CampusTime Campus
+@{
+    var hall = Model.Schedule.Hall;
+    var day = Model.Schedule.Date;
+    ViewData["Title"] = hall.Name;
+    // Timeline covers 08:00 → 24:00
+    var open = day.AddHours(8);
+    const double span = 16 * 60;
+    double Pct(DateTime t) => Math.Clamp((t - open).TotalMinutes / span * 100, 0, 100);
+}
+
+<a asp-action="Index" asp-route-show="halls" class="small">← Back to halls</a>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="panel">
+            <span class="chip cat-halls">Hall rental</span>
+            <h1 class="h2 fw-bold mt-2">@hall.Name</h1>
+            <p class="text-muted mb-1">@hall.Location · up to @hall.Capacity people · @Fmt.Money(hall.HourlyRate) / hour</p>
+            <p>@hall.Description</p>
+
+            <hr />
+            <form method="get" asp-action="Hall" asp-route-id="@hall.Id" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                <div>
+                    <label for="date" class="form-label small text-muted mb-1">Schedule for</label>
+                    <input id="date" name="date" type="date" value="@day.ToString("yyyy-MM-dd")" min="@Campus.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <button type="submit" class="btn btn-outline-primary">Show</button>
+            </form>
+
+            <h2 class="h6 fw-bold">@Fmt.LongDay(day)</h2>
+            <div class="timeline" aria-hidden="true">
+                @foreach (var s in Model.Schedule.Busy)
+                {
+                    var left = Pct(s.Start);
+                    var width = Pct(s.End) - left;
+                    if (width > 0)
+                    {
+                        <div class="slot" style="left:@left.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;width:@width.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%" title="@s.Label @Fmt.Time(s.Start)–@Fmt.Time(s.End)">@s.Label</div>
+                    }
+                }
+            </div>
+            <div class="timeline-scale" aria-hidden="true"><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span></div>
+
+            @if (Model.Schedule.Busy.Count == 0)
+            {
+                <p class="text-success mt-3 mb-0">Nothing booked — the hall is free all day.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mt-3 mb-0 small">
+                    @foreach (var s in Model.Schedule.Busy)
+                    {
+                        <li><strong>@Fmt.Time(s.Start)–@Fmt.Time(s.End)</strong> · @s.Label</li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="panel">
+            <h2 class="h5 fw-bold">Request this hall</h2>
+            <p class="text-muted small">Requests are reviewed by an admin. Times that overlap an event or an approved rental are refused automatically.</p>
+            <form asp-action="Hall" asp-route-id="@hall.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="Form.Date" class="form-label">Date</label>
+                    <input asp-for="Form.Date" type="date" class="form-control" min="@Campus.Today.ToString("yyyy-MM-dd")" />
+                    <span asp-validation-for="Form.Date" class="text-danger small"></span>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col">
+                        <label asp-for="Form.StartTime" class="form-label"></label>
+                        <input asp-for="Form.StartTime" type="time" class="form-control" />
+                    </div>
+                    <div class="col">
+                        <label asp-for="Form.EndTime" class="form-label"></label>
+                        <input asp-for="Form.EndTime" type="time" class="form-control" />
+                    </div>
+                    <span asp-validation-for="Form.EndTime" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Form.Purpose" class="form-label"></label>
+                    <input asp-for="Form.Purpose" class="form-control" placeholder="Club meeting, rehearsal, study group…" />
+                    <span asp-validation-for="Form.Purpose" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Send request</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

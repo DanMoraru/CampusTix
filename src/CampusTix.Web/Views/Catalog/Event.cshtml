@@ -1,0 +1,58 @@
+@model EventPageViewModel
+@inject CampusTime Campus
+@{
+    var ev = Model.Event;
+    ViewData["Title"] = ev.Title;
+    var max = Math.Min(BookingRules.MaxTicketsPerBooking, ev.SeatsLeft);
+    var started = ev.StartsAt <= Campus.Now;
+}
+
+<a asp-action="Index" class="small">← Back to browse</a>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <span class="chip @Fmt.CategoryClass(ev.CategoryName)">@ev.CategoryName</span>
+            <h1 class="h2 fw-bold mt-2">@ev.Title</h1>
+            <p class="text-muted mb-1"><strong>When:</strong> @Fmt.LongDay(ev.StartsAt), @Fmt.Time(ev.StartsAt)–@Fmt.Time(ev.EndsAt)</p>
+            <p class="text-muted"><strong>Where:</strong> @ev.HallName</p>
+            <p class="lead fs-6">@ev.Description</p>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-baseline">
+                <div class="fs-3 fw-bold">@Fmt.Money(ev.Price)</div>
+                <div class="text-muted small">per ticket</div>
+            </div>
+            <div class="progress my-3" role="progressbar" aria-label="Seats sold" aria-valuenow="@ev.TicketsSold" aria-valuemin="0" aria-valuemax="@ev.Capacity" style="height:.6rem">
+                <div class="progress-bar" style="width:@(ev.Capacity == 0 ? 0 : 100 * ev.TicketsSold / ev.Capacity)%"></div>
+            </div>
+            <p class="small @(ev.SeatsLeft == 0 ? "seats-out" : ev.SeatsLeft <= 5 ? "seats-low" : "text-muted")">
+                @(ev.SeatsLeft == 0 ? "Sold out" : $"{ev.SeatsLeft} of {ev.Capacity} seats left")
+            </p>
+
+            <form asp-action="Event" asp-route-id="@ev.Id" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                @if (ev.SeatsLeft > 0 && !started)
+                {
+                    <label asp-for="Quantity" class="form-label">Tickets</label>
+                    <div class="d-flex gap-2">
+                        <select asp-for="Quantity" class="form-select" style="max-width:6rem">
+                            @for (var i = 1; i <= max; i++)
+                            {
+                                <option value="@i">@i</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary flex-fill">Book tickets</button>
+                    </div>
+                    <p class="form-text mt-2">Free cancellation up to 48 hours before the event.</p>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-secondary w-100" disabled>@(started ? "This event has started" : "Sold out")</button>
+                }
+            </form>
+        </div>
+    </div>
+</div>
