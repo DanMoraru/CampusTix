@@ -1,0 +1,51 @@
+@model ResourceSummaryDto
+@if (Model.Kind == ResourceKind.Event)
+{
+    var left = Model.SeatsLeft ?? 0;
+    <a class="tix-card" asp-area="" asp-controller="Catalog" asp-action="Event" asp-route-id="@Model.Id">
+        <div class="body">
+            <span class="chip @Fmt.CategoryClass(Model.CategoryName)">@Model.CategoryName</span>
+            <h3>@Model.Name</h3>
+            <div class="meta">@Fmt.When(Model.StartsAt!.Value, Model.EndsAt!.Value)</div>
+            <div class="meta">@Model.Venue</div>
+        </div>
+        <div class="foot">
+            <strong>@Fmt.Money(Model.Price ?? 0)</strong>
+            @if (left <= 0)
+            {
+                <span class="seats-out">Sold out</span>
+            }
+            else if (left <= Math.Max(5, Model.Capacity / 10))
+            {
+                <span class="seats-low">Only @left left</span>
+            }
+            else
+            {
+                <span class="text-muted">@left seats left</span>
+            }
+        </div>
+    </a>
+}
+else
+{
+    <a class="tix-card" asp-area="" asp-controller="Catalog" asp-action="Hall" asp-route-id="@Model.Id"
+       asp-route-date="@(ViewData["Date"] is DateTime d ? d.ToString("yyyy-MM-dd") : null)">
+        <div class="body">
+            <span class="chip cat-halls">Hall rental</span>
+            <h3>@Model.Name</h3>
+            <div class="meta">@Model.Venue</div>
+            <div class="meta">Up to @Model.Capacity people</div>
+        </div>
+        <div class="foot">
+            <strong>@Fmt.Money(Model.HourlyRate ?? 0)<span class="text-muted fw-normal"> / hour</span></strong>
+            @if (Model.HoursBookedOnDate is double h)
+            {
+                <span class="@(h == 0 ? "text-success" : "seats-low")">@(h == 0 ? "Free all day" : $"{h:0.#} h taken")</span>
+            }
+            else
+            {
+                <span class="text-muted">See schedule →</span>
+            }
+        </div>
+    </a>
+}

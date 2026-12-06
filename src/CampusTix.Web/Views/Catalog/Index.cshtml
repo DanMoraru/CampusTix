@@ -1,0 +1,74 @@
+@model BrowseViewModel
+@{
+    ViewData["Title"] = "Browse";
+    ViewData["Date"] = Model.Date;
+    var events = Model.Results.Where(r => r.Kind == ResourceKind.Event).ToList();
+    var halls = Model.Results.Where(r => r.Kind == ResourceKind.Hall).ToList();
+}
+
+<div class="page-head">
+    <div>
+        <h1>What's on</h1>
+        <p>Search events and halls, filter by category or by the day you're free.</p>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="filter-bar">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-5">
+            <label for="q" class="form-label small text-muted mb-1">Search</label>
+            <input id="q" name="q" value="@Model.Q" class="form-control" placeholder="Jazz, gym, auditorium…" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label for="show" class="form-label small text-muted mb-1">Show</label>
+            <select id="show" name="show" class="form-select">
+                <option value="" selected="@(string.IsNullOrEmpty(Model.Show))">Everything</option>
+                <option value="events" selected="@(Model.Show == "events")">All events</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(Model.Show == c.Id.ToString())">— @c.Name</option>
+                }
+                <option value="halls" selected="@(Model.Show == "halls")">Halls for rent</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="date" class="form-label small text-muted mb-1">Date</label>
+            <input id="date" name="date" type="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">Filter</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Clear filters">Clear</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Results.Count == 0)
+{
+    <div class="panel text-center text-muted py-5">Nothing matches those filters. Try another date or clear the search.</div>
+}
+
+@if (events.Count > 0)
+{
+    <h2 class="h5 fw-bold mb-3">Events <span class="text-muted fw-normal">(@events.Count)</span></h2>
+    <div class="row g-3 mb-4">
+        @foreach (var r in events)
+        {
+            <div class="col-12 col-sm-6 col-lg-4"><partial name="_ResourceCard" model="r" view-data="ViewData" /></div>
+        }
+    </div>
+}
+
+@if (halls.Count > 0)
+{
+    <h2 class="h5 fw-bold mb-3">Halls for rent <span class="text-muted fw-normal">(@halls.Count)</span></h2>
+    @if (Model.Date is null)
+    {
+        <p class="text-muted small">Pick a date above to see how busy each hall is that day.</p>
+    }
+    <div class="row g-3">
+        @foreach (var r in halls)
+        {
+            <div class="col-12 col-sm-6 col-lg-4"><partial name="_ResourceCard" model="r" view-data="ViewData" /></div>
+        }
+    </div>
+}
