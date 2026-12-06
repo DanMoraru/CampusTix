@@ -1,0 +1,28 @@
+@model MyBookingsViewModel
+@{
+    ViewData["Title"] = "My bookings";
+}
+
+<div class="page-head">
+    <div>
+        <h1>My bookings</h1>
+        <p>Tickets are confirmed instantly. Hall rentals wait for an admin. You can cancel up to 48 hours before the start.</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Catalog" asp-action="Index">Book something</a>
+</div>
+
+<h2 class="h5 fw-bold">Upcoming</h2>
+@if (Model.Upcoming.Count == 0)
+{
+    <div class="panel text-muted mb-4">No upcoming bookings yet.</div>
+}
+else
+{
+    <partial name="_BookingTable" model="Model.Upcoming" />
+}
+
+@if (Model.Past.Count > 0)
+{
+    <h2 class="h5 fw-bold mt-4">Past</h2>
+    <partial name="_BookingTable" model="Model.Past" />
+}

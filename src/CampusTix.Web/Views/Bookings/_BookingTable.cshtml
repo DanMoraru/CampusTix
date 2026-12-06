@@ -1,0 +1,48 @@
+@model List<BookingDto>
+<div class="table-tix table-responsive mb-4">
+    <table class="table">
+        <thead>
+            <tr><th>What</th><th>When</th><th>Details</th><th>Status</th><th class="text-end"></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model)
+            {
+                <tr>
+                    <td>
+                        <div class="fw-semibold">@b.ResourceName</div>
+                        <div class="small text-muted">@(b.Type == BookingType.Ticket ? "Tickets" : "Hall rental") · @b.Venue</div>
+                    </td>
+                    <td class="small">@Fmt.When(b.Start, b.End)</td>
+                    <td class="small">
+                        @if (b.Type == BookingType.Ticket)
+                        {
+                            <span>@b.Quantity × ticket · @Fmt.Money(b.TotalPrice)</span>
+                        }
+                        else
+                        {
+                            <span>@b.Purpose · @Fmt.Money(b.TotalPrice)</span>
+                        }
+                        @if (!string.IsNullOrEmpty(b.AdminNote))
+                        {
+                            <div class="text-muted fst-italic">Admin: @b.AdminNote</div>
+                        }
+                    </td>
+                    <td><span class="status @Fmt.StatusClass(b.Status)">@b.Status</span></td>
+                    <td class="text-end">
+                        @if (b.CanCancel)
+                        {
+                            <form asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id" method="post"
+                                  data-confirm="Cancel your booking for @b.ResourceName?">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                            </form>
+                        }
+                        else if (b.Status is BookingStatus.Pending or BookingStatus.Approved)
+                        {
+                            <span class="small text-muted text-nowrap" title="Bookings can only be cancelled at least 48 hours before they start.">Within 48 h</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
