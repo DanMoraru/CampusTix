@@ -1,0 +1,79 @@
+@model EventFormViewModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? "Edit event" : "New event";
+}
+
+<a asp-action="Index" class="small">← All events</a>
+<div class="row justify-content-center mt-2">
+    <div class="col-lg-8">
+        <div class="panel">
+            <h1 class="h4 fw-bold mb-3">@ViewData["Title"]</h1>
+            @if (editing && Model.TicketsSold > 0)
+            {
+                <div class="alert alert-info py-2 small">@Model.TicketsSold ticket(s) already sold — capacity can't go below that, and ticket holders will see any time change.</div>
+            }
+            <form method="post" asp-route-id="@Model.Id">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="Event.Title" class="form-label"></label>
+                    <input asp-for="Event.Title" class="form-control" />
+                    <span asp-validation-for="Event.Title" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Event.Description" class="form-label"></label>
+                    <textarea asp-for="Event.Description" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Event.CategoryId" class="form-label"></label>
+                        <select asp-for="Event.CategoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Id", "Name"))">
+                            <option value="0">Choose…</option>
+                        </select>
+                        <span asp-validation-for="Event.CategoryId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Event.HallId" class="form-label"></label>
+                        <select asp-for="Event.HallId" class="form-select"
+                                asp-items="@(new SelectList(Model.Halls.Select(h => new { h.Id, Label = $"{h.Name} (max {h.Capacity}){(h.IsActive ? "" : " — inactive")}" }), "Id", "Label"))">
+                            <option value="0">Choose…</option>
+                        </select>
+                        <span asp-validation-for="Event.HallId" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Event.StartsAt" class="form-label"></label>
+                        <input asp-for="Event.StartsAt" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="Event.StartsAt" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Event.EndsAt" class="form-label"></label>
+                        <input asp-for="Event.EndsAt" type="datetime-local" class="form-control" />
+                        <span asp-validation-for="Event.EndsAt" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Event.Capacity" class="form-label"></label>
+                        <input asp-for="Event.Capacity" class="form-control" />
+                        <span asp-validation-for="Event.Capacity" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Event.Price" class="form-label">Ticket price ($)</label>
+                        <input asp-for="Event.Price" class="form-control" step="0.01" />
+                        <span asp-validation-for="Event.Price" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="form-check mb-4">
+                    <input asp-for="Event.IsActive" class="form-check-input" />
+                    <label asp-for="Event.IsActive" class="form-check-label"></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Save event</button>
+                <a asp-action="Index" class="btn btn-link">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

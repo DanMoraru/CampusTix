@@ -1,0 +1,36 @@
+@model List<HallDto>
+@{
+    ViewData["Title"] = "Manage halls";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Halls</h1>
+        <p>Venues for events and spaces members can rent by the hour.</p>
+    </div>
+    <a class="btn btn-primary" asp-action="Create">New hall</a>
+</div>
+
+<div class="table-tix table-responsive">
+    <table class="table">
+        <thead><tr><th>Name</th><th>Location</th><th>Capacity</th><th>Rate</th><th>Status</th><th class="text-end"></th></tr></thead>
+        <tbody>
+            @foreach (var h in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@h.Name</td>
+                    <td class="small">@h.Location</td>
+                    <td class="small">@h.Capacity</td>
+                    <td class="small">@Fmt.Money(h.HourlyRate) / h</td>
+                    <td>@(h.IsActive ? Html.Raw("<span class=\"status status-approved\">Active</span>") : Html.Raw("<span class=\"status status-cancelled\">Inactive</span>"))</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@h.Id">Edit</a>
+                        <form asp-action="Delete" asp-route-id="@h.Id" method="post" class="d-inline" data-confirm="Delete @h.Name? This cannot be undone.">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

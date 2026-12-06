@@ -1,0 +1,50 @@
+@model HallFormViewModel
+@{
+    ViewData["Title"] = Model.Id is null ? "New hall" : "Edit hall";
+}
+
+<a asp-action="Index" class="small">← All halls</a>
+<div class="row justify-content-center mt-2">
+    <div class="col-lg-7">
+        <div class="panel">
+            <h1 class="h4 fw-bold mb-3">@ViewData["Title"]</h1>
+            <form method="post" asp-route-id="@Model.Id">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="Hall.Name" class="form-label"></label>
+                    <input asp-for="Hall.Name" class="form-control" />
+                    <span asp-validation-for="Hall.Name" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Hall.Location" class="form-label"></label>
+                    <input asp-for="Hall.Location" class="form-control" />
+                    <span asp-validation-for="Hall.Location" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Hall.Description" class="form-label"></label>
+                    <textarea asp-for="Hall.Description" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col">
+                        <label asp-for="Hall.Capacity" class="form-label"></label>
+                        <input asp-for="Hall.Capacity" class="form-control" />
+                        <span asp-validation-for="Hall.Capacity" class="text-danger small"></span>
+                    </div>
+                    <div class="col">
+                        <label asp-for="Hall.HourlyRate" class="form-label">Hourly rate ($)</label>
+                        <input asp-for="Hall.HourlyRate" class="form-control" step="0.01" />
+                        <span asp-validation-for="Hall.HourlyRate" class="text-danger small"></span>
+                    </div>
+                </div>
+                <div class="form-check mb-4">
+                    <input asp-for="Hall.IsActive" class="form-check-input" />
+                    <label asp-for="Hall.IsActive" class="form-check-label"></label>
+                </div>
+                <button type="submit" class="btn btn-primary">Save hall</button>
+                <a asp-action="Index" class="btn btn-link">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

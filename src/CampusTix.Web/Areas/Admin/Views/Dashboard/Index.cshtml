@@ -1,0 +1,74 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Admin dashboard";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Admin dashboard</h1>
+        <p>Review hall rental requests and keep an eye on what's coming up.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" asp-controller="Calendar" asp-action="Index">Calendar</a>
+        <a class="btn btn-primary" asp-controller="Events" asp-action="Create">New event</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat"><div class="num">@Model.Pending.Count</div><div class="label">Rentals awaiting review</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat"><div class="num">@Model.UpcomingEventCount</div><div class="label">Upcoming events</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat"><div class="num">@Model.HallCount</div><div class="label">Active halls</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat"><div class="num">@Model.TicketsThisMonth</div><div class="label">Tickets sold this month</div></div></div>
+</div>
+
+<h2 class="h5 fw-bold">Pending hall rentals</h2>
+@if (Model.Pending.Count == 0)
+{
+    <div class="panel text-muted mb-4">Nothing to review — all caught up.</div>
+}
+else
+{
+    <p class="small text-muted">Approval re-checks the hall: if another rental was approved or an event scheduled in the meantime, the approval is refused.</p>
+    <div class="table-tix table-responsive mb-4">
+        <table class="table">
+            <thead><tr><th>Hall</th><th>When</th><th>Requested by</th><th>Purpose</th><th style="min-width:18rem">Decision</th></tr></thead>
+            <tbody>
+                @foreach (var b in Model.Pending)
+                {
+                    <tr>
+                        <td class="fw-semibold">@b.ResourceName<div class="small text-muted fw-normal">@Fmt.Money(b.TotalPrice)</div></td>
+                        <td class="small">@Fmt.When(b.Start, b.End)</td>
+                        <td class="small">@b.UserName<div class="text-muted">@b.UserEmail</div></td>
+                        <td class="small">@b.Purpose</td>
+                        <td>
+                            <form method="post" class="d-flex gap-1">
+                                <input name="note" class="form-control form-control-sm" placeholder="Note (optional)" maxlength="300" />
+                                <button type="submit" asp-action="Approve" asp-route-id="@b.Id" class="btn btn-sm btn-success">Approve</button>
+                                <button type="submit" asp-action="Reject" asp-route-id="@b.Id" class="btn btn-sm btn-outline-danger">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5 fw-bold">Coming up</h2>
+<div class="table-tix table-responsive">
+    <table class="table">
+        <thead><tr><th>Event</th><th>When</th><th>Venue</th><th>Sold</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var e in Model.UpcomingEvents)
+            {
+                <tr>
+                    <td class="fw-semibold">@e.Title</td>
+                    <td class="small">@Fmt.When(e.StartsAt, e.EndsAt)</td>
+                    <td class="small">@e.HallName</td>
+                    <td class="small">@e.TicketsSold / @e.Capacity</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-controller="Events" asp-action="Edit" asp-route-id="@e.Id">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

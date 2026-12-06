@@ -1,0 +1,70 @@
+@model CalendarViewModel
+@{
+    ViewData["Title"] = "Booking calendar";
+    var first = Model.Month;
+    // Grid starts on the Sunday on/before the 1st and runs 6 weeks.
+    var gridStart = first.AddDays(-(int)first.DayOfWeek);
+    var prev = first.AddMonths(-1).ToString("yyyy-MM");
+    var next = first.AddMonths(1).ToString("yyyy-MM");
+    var byDay = Model.Bookings
+        .SelectMany(b => Enumerable.Range(0, (b.End.AddTicks(-1).Date - b.Start.Date).Days + 1).Select(i => (Day: b.Start.Date.AddDays(i), B: b)))
+        .GroupBy(x => x.Day)
+        .ToDictionary(g => g.Key, g => g.Select(x => x.B).OrderBy(b => b.Start).ToList());
+    var tickets = Model.Bookings.Where(b => b.Type == BookingType.Ticket && b.Status == BookingStatus.Approved).Sum(b => b.Quantity);
+    var rentals = Model.Bookings.Count(b => b.Type == BookingType.HallRental);
+}
+
+<div class="page-head">
+    <div>
+        <h1>@first.ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-CA"))</h1>
+        <p>All bookings this month: @Model.Bookings.Count total · @tickets tickets sold · @rentals hall rental requests.</p>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="hidden" name="month" value="@first.ToString("yyyy-MM")" />
+        <select name="type" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()">
+            <option value="" selected="@(Model.Type is null)">All types</option>
+            <option value="Ticket" selected="@(Model.Type == BookingType.Ticket)">Tickets</option>
+            <option value="HallRental" selected="@(Model.Type == BookingType.HallRental)">Hall rentals</option>
+        </select>
+        <a class="btn btn-sm btn-outline-primary" asp-route-month="@prev" asp-route-type="@Model.Type">← Prev</a>
+        <a class="btn btn-sm btn-outline-primary" asp-route-month="" asp-route-type="@Model.Type">Today</a>
+        <a class="btn btn-sm btn-outline-primary" asp-route-month="@next" asp-route-type="@Model.Type">Next →</a>
+    </form>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-2 small">
+    <span class="status status-approved">Approved</span>
+    <span class="status status-pending">Pending</span>
+    <span class="status status-rejected">Rejected</span>
+    <span class="status status-cancelled">Cancelled</span>
+</div>
+
+<div class="cal">
+    @foreach (var dow in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+    {
+        <div class="dow">@dow</div>
+    }
+    @for (var i = 0; i < 42; i++)
+    {
+        var day = gridStart.AddDays(i);
+        var cls = day.Month != first.Month ? "other" : day == Model.Today ? "today" : "";
+        <div class="day @cls">
+            <div class="num">@day.Day</div>
+            @if (day.Month == first.Month && byDay.TryGetValue(day, out var list))
+            {
+                foreach (var b in list.Take(4))
+                {
+                    var label = b.Type == BookingType.Ticket
+                        ? $"{b.Quantity}× {b.ResourceName}"
+                        : $"{b.ResourceName} · {b.UserName}";
+                    <span class="ev status-@b.Status.ToString().ToLowerInvariant()"
+                          title="@b.ResourceName — @b.UserName (@b.UserEmail) · @Fmt.When(b.Start, b.End) · @b.Status">@Fmt.Time(b.Start) @label</span>
+                }
+                if (list.Count > 4)
+                {
+                    <span class="text-muted">+@(list.Count - 4) more</span>
+                }
+            }
+        </div>
+    }
+</div>
