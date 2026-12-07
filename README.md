@@ -1,6 +1,6 @@
 # CampusTix
 
-Campus event ticketing and hall rentals — 420-U54-LA team project.
+Campus event ticketing and hall rentals 
 
 ## Structure
 
