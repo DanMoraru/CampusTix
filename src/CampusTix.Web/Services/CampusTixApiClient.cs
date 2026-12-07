@@ -19,6 +19,10 @@ public class ApiException(HttpStatusCode status, string message) : Exception(mes
 
 public interface ICampusTixApiClient
 {
+    // Auth (anonymous calls: no bearer token yet)
+    Task<TokenResponse> LoginAsync(LoginRequest request);
+    Task<TokenResponse> RegisterAsync(RegisterRequest request);
+
     // Catalog
     Task<List<CategoryDto>> GetCategoriesAsync();
     Task<List<ResourceSummaryDto>> GetResourcesAsync(string? q, int? categoryId, ResourceKind? kind, DateTime? date);
@@ -56,6 +60,9 @@ public class CampusTixApiClient(HttpClient http) : ICampusTixApiClient
     {
         Converters = { new JsonStringEnumConverter() },
     };
+
+    public Task<TokenResponse> LoginAsync(LoginRequest request) => SendAsync<TokenResponse>(HttpMethod.Post, "api/auth/token", request);
+    public Task<TokenResponse> RegisterAsync(RegisterRequest request) => SendAsync<TokenResponse>(HttpMethod.Post, "api/auth/register", request);
 
     public Task<List<CategoryDto>> GetCategoriesAsync() => GetAsync<List<CategoryDto>>("api/categories");
 

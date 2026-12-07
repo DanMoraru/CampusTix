@@ -1,18 +1,19 @@
-using CampusTix.Shared;
-using CampusTix.Web.Data;
+using System.Net;
+using CampusTix.Shared.Dtos;
 using CampusTix.Web.Models;
 using CampusTix.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CampusTix.Web.Controllers;
 
-/// <summary>Step 1 of the token flow: ASP.NET Identity sign-in (cookie).</summary>
-public class AccountController(
-    SignInManager<ApplicationUser> signIn,
-    UserManager<ApplicationUser> users,
-    ApiTokenProvider tokens) : Controller
+/// <summary>
+/// Sign-in goes through the API: the API checks the password with ASP.NET Identity and returns
+/// a JWT; this controller stores it in the sign-in cookie. The MVC app has no user database.
+/// </summary>
+public class AccountController(ICampusTixApiClient api) : Controller
 {
     [HttpGet, AllowAnonymous]
     public IActionResult Login(string? returnUrl = null) =>
@@ -23,17 +24,17 @@ public class AccountController(
     {
         if (!ModelState.IsValid) return View(model);
 
-        var result = await signIn.PasswordSignInAsync(model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
-        if (result.Succeeded)
+        try
         {
-            tokens.Clear(); // a fresh JWT will be issued for this user on the first API call
+            var token = await api.LoginAsync(new LoginRequest { Email = model.Email, Password = model.Password });
+            await CookieSignIn.SignInAsync(HttpContext, token, model.RememberMe);
             return LocalRedirect(Url.IsLocalUrl(model.ReturnUrl) ? model.ReturnUrl : Url.Action("Index", "Catalog")!);
         }
-
-        ModelState.AddModelError("", result.IsLockedOut
-            ? "Too many failed attempts. Try again in a few minutes."
-            : "Wrong email or password.");
-        return View(model);
+        catch (ApiException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
+        {
+            ModelState.AddModelError("", ex.Status == HttpStatusCode.Unauthorized ? "Wrong email or password." : ex.Message);
+            return View(model);
+        }
     }
 
     [HttpGet, AllowAnonymous]
@@ -44,26 +45,27 @@ public class AccountController(
     {
         if (!ModelState.IsValid) return View(model);
 
-        var user = new ApplicationUser { UserName = model.Email, Email = model.Email, DisplayName = model.DisplayName.Trim() };
-        var result = await users.CreateAsync(user, model.Password);
-        if (!result.Succeeded)
+        try
         {
-            foreach (var e in result.Errors) ModelState.AddModelError("", e.Description);
+            var token = await api.RegisterAsync(new RegisterRequest
+            {
+                DisplayName = model.DisplayName, Email = model.Email, Password = model.Password,
+            });
+            await CookieSignIn.SignInAsync(HttpContext, token, persistent: false);
+            TempData["Success"] = $"Welcome to CampusTix, {token.DisplayName}!";
+            return RedirectToAction("Index", "Catalog");
+        }
+        catch (ApiException ex) when (ex.IsUserError)
+        {
+            ModelState.AddModelError("", ex.Message); // e.g. email already taken, weak password
             return View(model);
         }
-
-        await users.AddToRoleAsync(user, Roles.Member); // self-registered accounts are always members
-        await signIn.SignInAsync(user, isPersistent: false);
-        tokens.Clear();
-        TempData["Success"] = $"Welcome to CampusTix, {user.DisplayName}!";
-        return RedirectToAction("Index", "Catalog");
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        tokens.Clear();
-        await signIn.SignOutAsync();
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Index", "Home");
     }
 
